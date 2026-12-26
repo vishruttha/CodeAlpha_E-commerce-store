@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from cart.services import merge_guest_cart
 from orders.models import Order
 
 from .forms import AddressForm, LoginForm, ProfileForm, RegisterForm
@@ -18,8 +19,10 @@ def register_view(request):
     if request.method == 'POST':
         form = RegisterForm(request.POST)
         if form.is_valid():
+            guest_session_key = request.session.session_key
             user = form.save()
             login(request, user)
+            merge_guest_cart(guest_session_key, user)
             messages.success(request, f'Welcome to FITA, {user.first_name or user.username}!')
             next_url = request.POST.get('next') or request.GET.get('next')
             return redirect(next_url or 'products:home')
@@ -37,8 +40,10 @@ def login_view(request):
     if request.method == 'POST':
         form = LoginForm(request, data=request.POST)
         if form.is_valid():
+            guest_session_key = request.session.session_key
             user = form.get_user()
             login(request, user)
+            merge_guest_cart(guest_session_key, user)
             messages.success(request, f'Signed in as {user.username}.')
             next_url = request.POST.get('next') or request.GET.get('next')
             return redirect(next_url or 'products:home')

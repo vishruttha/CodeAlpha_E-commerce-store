@@ -16,6 +16,7 @@ def custom_500(request):
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls')),
+    path('cart/', include('cart.urls')),
     path('', include('products.urls')),
 ]
 
