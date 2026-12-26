@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Sign In | FITA{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <h1>Sign in to FITA</h1>
+  <form method="post" novalidate class="stacked-form">
+    {% csrf_token %}
+    {% if request.GET.next %}
+      <input type="hidden" name="next" value="{{ request.GET.next }}">
+    {% endif %}
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}
+          <p class="field-error" role="alert">{{ error }}</p>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Sign In</button>
+  </form>
+  <p class="auth-switch">New to FITA? <a href="{% url 'accounts:register' %}">Create an account</a></p>
+</section>
+{% endblock %}
