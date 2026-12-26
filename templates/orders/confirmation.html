@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load currency_tags %}
+{% block title %}Order Confirmed #{{ order.order_number }} | FITA{% endblock %}
+{% block content %}
+<section class="panel confirmation-card">
+  <p class="eyebrow">Order Confirmed</p>
+  <h1>Thank you, {{ order.full_name }}!</h1>
+  <p class="muted">
+    Order ID: <strong>{{ order.order_number }}</strong> ·
+    Status: <span class="badge">{{ order.get_status_display }}</span> ·
+    Payment: {{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})
+  </p>
+
+  <div class="confirmation-grid">
+    <div>
+      <h2>Items Ordered</h2>
+      <ul class="checkout-items-list">
+        {% for item in order.items.all %}
+          <li class="checkout-item-line">
+            <div>
+              <strong>{{ item.product_name }}</strong>
+              <div class="muted">{{ item.variant_label }} &times; {{ item.quantity }} @ {{ item.price_at_purchase|inr }}</div>
+            </div>
+            <strong>{{ item.line_total|inr }}</strong>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="summary-row"><span>Subtotal</span><span>{{ order.subtotal|inr }}</span></div>
+      <div class="summary-row"><span>Delivery</span><span>{% if order.delivery_charge == 0 %}FREE{% else %}{{ order.delivery_charge|inr }}{% endif %}</span></div>
+      <div class="summary-row summary-total"><span>Total Paid / Due</span><strong>{{ order.total|inr }}</strong></div>
+    </div>
+
+    <div>
+      <h2>Delivery Address</h2>
+      <p>{{ order.full_name }}</p>
+      <p>{{ order.address_line1 }}{% if order.address_line2 %}, {{ order.address_line2 }}{% endif %}</p>
+      <p>{{ order.city }}, {{ order.state }} — {{ order.pincode }}</p>
+      <p>Phone: {{ order.phone }}</p>
+    </div>
+  </div>
+
+  <div class="confirmation-actions">
+    <a href="{% url 'products:list' %}" class="btn btn-primary">Continue Shopping</a>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-secondary">View Order History</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block title %}Checkout | FITA{% endblock %}
+{% block content %}
+<section class="catalog-header">
+  <div>
+    <p class="eyebrow">Secure Checkout</p>
+    <h1>Delivery &amp; Payment</h1>
+  </div>
+</section>
+
+{% if error_reason %}
+  <div class="alert-error-box" role="alert">
+    <strong>Order could not be placed: {{ error_reason }}</strong>
+    <p>{{ error_next_step }}</p>
+  </div>
+{% endif %}
+
+<div class="checkout-layout">
+  <div class="checkout-form-col panel">
+    {% if saved_addresses %}
+      <div class="saved-addresses-picker">
+        <h2>Saved Addresses</h2>
+        <div class="saved-addr-chips">
+          {% for addr in saved_addresses %}
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm saved-addr-btn"
+              data-full-name="{{ addr.full_name }}"
+              data-phone="{{ addr.phone }}"
+              data-line1="{{ addr.address_line1 }}"
+              data-line2="{{ addr.address_line2 }}"
+              data-city="{{ addr.city }}"
+              data-state="{{ addr.state }}"
+              data-pincode="{{ addr.pincode }}"
+            >
+              {{ addr.full_name }} ({{ addr.pincode }})
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <form id="checkout-form" method="post" novalidate class="stacked-form">
+      {% csrf_token %}
+      {{ form.idempotency_key }}
+      <input type="hidden" id="id_demo_outcome" name="demo_outcome" value="success">
+
+      <h2>Delivery Address</h2>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
+          {{ form.full_name }}
+          {% for e in form.full_name.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+          {{ form.phone }}
+          {% for e in form.phone.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.address_line1.id_for_label }}">{{ form.address_line1.label }}</label>
+        {{ form.address_line1 }}
+        {% for e in form.address_line1.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.address_line2.id_for_label }}">{{ form.address_line2.label }}</label>
+        {{ form.address_line2 }}
+        {% for e in form.address_line2.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label for="{{ form.city.id_for_label }}">{{ form.city.label }}</label>
+          {{ form.city }}
+          {% for e in form.city.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.state.id_for_label }}">{{ form.state.label }}</label>
+          {{ form.state }}
+          {% for e in form.state.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.pincode.id_for_label }}">{{ form.pincode.label }}</label>
+          {{ form.pincode }}
+          {% for e in form.pincode.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <h2>Payment Method</h2>
+      <div class="payment-options">
+        {% for radio in form.payment_method %}
+          <label class="payment-option-card">
+            {{ radio.tag }}
+            <span>{{ radio.choice_label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+
+      <div id="cod-actions" class="checkout-submit-row">
+        <button type="submit" id="btn-place-cod" class="btn btn-primary btn-lg btn-block">
+          Place Order (Cash on Delivery)
+        </button>
+      </div>
+
+      <div id="demo-online-actions" class="demo-payment-box" hidden>
+        <p class="eyebrow">Demo Gateway · No Real Money Charged</p>
+        <p class="muted">Choose a simulated outcome to test order confirmation or failure recovery:</p>
+        <div class="demo-btn-row">
+          <button type="button" id="btn-demo-success" class="btn btn-primary">Simulate Success</button>
+          <button type="button" id="btn-demo-failure" class="btn btn-danger">Simulate Failure</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <aside class="checkout-summary-col panel">
+    <h2>Order Summary</h2>
+    <ul class="checkout-items-list">
+      {% for item in cart_data.items %}
+        <li class="checkout-item-line">
+          <div>
+            <strong>{{ item.product_name }}</strong>
+            <div class="muted">{{ item.variant_label }} &times; {{ item.quantity }}</div>
+          </div>
+          <span>{{ item.line_total_formatted }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="summary-row">
+      <span>Subtotal</span>
+      <span>{{ cart_data.subtotal_formatted }}</span>
+    </div>
+    <div class="summary-row">
+      <span>Delivery</span>
+      <span>{{ cart_data.delivery_charge_formatted }}</span>
+    </div>
+    <div class="summary-row summary-total">
+      <span>Total</span>
+      <strong>{{ cart_data.total_formatted }}</strong>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  const form = document.getElementById('checkout-form');
+  const codBox = document.getElementById('cod-actions');
+  const demoBox = document.getElementById('demo-online-actions');
+  const outcomeInput = document.getElementById('id_demo_outcome');
+  const radios = document.querySelectorAll('input[name="payment_method"]');
+
+  function syncPaymentUI() {
+    const selected = document.querySelector('input[name="payment_method"]:checked')?.value || 'COD';
+    if (selected === 'DEMO_ONLINE') {
+      codBox.hidden = true;
+      demoBox.hidden = false;
+    } else {
+      codBox.hidden = false;
+      demoBox.hidden = true;
+    }
+  }
+  radios.forEach((r) => r.addEventListener('change', syncPaymentUI));
+  syncPaymentUI();
+
+  let submitting = false;
+  function submitOnce(outcome) {
+    if (submitting) return;
+    submitting = true;
+    if (outcome) outcomeInput.value = outcome;
+    form.querySelectorAll('button[type="submit"], #btn-demo-success, #btn-demo-failure').forEach((b) => {
+      b.disabled = true;
+    });
+    form.submit();
+  }
+
+  form.addEventListener('submit', (e) => {
+    if (submitting) {
+      e.preventDefault();
+      return;
+    }
+    submitting = true;
+    const codBtn = document.getElementById('btn-place-cod');
+    if (codBtn) {
+      codBtn.disabled = true;
+      codBtn.textContent = 'Placing Order...';
+    }
+  });
+
+  document.getElementById('btn-demo-success')?.addEventListener('click', () => submitOnce('success'));
+  document.getElementById('btn-demo-failure')?.addEventListener('click', () => submitOnce('failure'));
+
+  document.querySelectorAll('.saved-addr-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('id_full_name').value = btn.dataset.fullName;
+      document.getElementById('id_phone').value = btn.dataset.phone;
+      document.getElementById('id_address_line1').value = btn.dataset.line1;
+      document.getElementById('id_address_line2').value = btn.dataset.line2;
+      document.getElementById('id_city').value = btn.dataset.city;
+      document.getElementById('id_state').value = btn.dataset.state;
+      document.getElementById('id_pincode').value = btn.dataset.pincode;
+    });
+  });
+})();
+</script>
+{% endblock %}
