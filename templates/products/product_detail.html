@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% load currency_tags %}
+{% block title %}{{ product.name }} | FITA{% endblock %}
+{% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'products:home' %}">Home</a>
+  <span aria-hidden="true">/</span>
+  <a href="{% url 'products:list' %}?category={{ product.category.slug }}">{{ product.category.name }}</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ product.name }}</span>
+</nav>
+
+<section class="product-detail-layout">
+  <div class="product-gallery">
+    <div class="gallery-main">
+      {% if product.image %}
+        <img id="main-product-image" src="{{ product.image.url }}" alt="{{ product.name }}">
+      {% endif %}
+    </div>
+    <div class="gallery-thumbs" role="list">
+      {% if product.image %}
+        <button type="button" class="thumb-btn is-active" data-thumb-src="{{ product.image.url }}" aria-label="View primary image">
+          <img src="{{ product.image.url }}" alt="{{ product.name }}">
+        </button>
+      {% endif %}
+      {% for img in product.gallery.all %}
+        <button type="button" class="thumb-btn" data-thumb-src="{{ img.image.url }}" aria-label="{{ img.alt_text|default:product.name }}">
+          <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}">
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="product-info">
+    <span class="product-card-category">{{ product.category.name }}</span>
+    <h1>{{ product.name }}</h1>
+    <p class="product-detail-short">{{ product.short_description }}</p>
+
+    <div class="detail-price-row">
+      <span id="detail-price" class="detail-price">
+        {% if default_variant %}{{ default_variant.price|inr }}{% else %}{{ product.base_price|inr }}{% endif %}
+      </span>
+      <span id="detail-stock-pill" class="stock-pill {% if not default_variant or not default_variant.is_in_stock %}stock-out{% elif default_variant.is_low_stock %}stock-low{% else %}stock-in{% endif %}">
+        {% if not default_variant or not default_variant.is_in_stock %}
+          Out of Stock
+        {% elif default_variant.is_low_stock %}
+          Only {{ default_variant.stock }} left
+        {% else %}
+          In Stock ({{ default_variant.stock }} available)
+        {% endif %}
+      </span>
+    </div>
+
+    {% if variants|length > 1 or default_variant.label != 'Standard' %}
+      <div class="variant-selector">
+        <label for="variant-select">Select Option (Size / Flavour / Weight)</label>
+        <select id="variant-select" name="variant_id">
+          {% for v in variants %}
+            <option value="{{ v.id }}" {% if default_variant and v.id == default_variant.id %}selected{% endif %}>
+              {{ v.label }} — {{ v.price|inr }} {% if not v.is_in_stock %}(Out of Stock){% elif v.is_low_stock %}(Only {{ v.stock }} left){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+
+    <div class="detail-purchase-row">
+      <div class="qty-control">
+        <label for="detail-qty">Qty</label>
+        <input
+          id="detail-qty"
+          type="number"
+          min="1"
+          max="{{ default_variant.stock|default:1 }}"
+          value="1"
+          {% if not default_variant or not default_variant.is_in_stock %}disabled{% endif %}
+        >
+      </div>
+
+      <button
+        id="detail-add-cart"
+        type="button"
+        class="btn btn-primary btn-lg"
+        data-add-to-cart
+        data-variant-id="{{ default_variant.id|default:'' }}"
+        data-qty-input="detail-qty"
+        {% if not default_variant or not default_variant.is_in_stock %}disabled aria-disabled="true"{% endif %}
+      >
+        {% if default_variant and default_variant.is_in_stock %}Add to Cart{% else %}Out of Stock{% endif %}
+      </button>
+    </div>
+
+    <div class="detail-description">
+      <h2>Overview</h2>
+      <p>{{ product.description }}</p>
+    </div>
+
+    {% if product.specifications %}
+      <div class="detail-specs">
+        <h2>Specifications</h2>
+        <dl class="specs-table">
+          {% for key, val in product.specifications.items %}
+            <div class="spec-row">
+              <dt>{{ key }}</dt>
+              <dd>{{ val }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{% if related_products %}
+  <section class="section-block" aria-labelledby="related-heading">
+    <div class="section-head">
+      <h2 id="related-heading">Related Gear</h2>
+    </div>
+    <div class="product-grid">
+      {% for rel in related_products %}
+        {% include 'products/includes/product_card.html' with product=rel %}
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+<script id="variants-data" type="application/json">{{ variants_json|safe }}</script>
+<script>
+(function () {
+  const mainImg = document.getElementById('main-product-image');
+  document.querySelectorAll('.thumb-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (mainImg && btn.dataset.thumbSrc) {
+        mainImg.src = btn.dataset.thumbSrc;
+      }
+      document.querySelectorAll('.thumb-btn').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+    });
+  });
+
+  const dataEl = document.getElementById('variants-data');
+  const selectEl = document.getElementById('variant-select');
+  if (!dataEl || !selectEl) return;
+
+  const variants = JSON.parse(dataEl.textContent);
+  const priceEl = document.getElementById('detail-price');
+  const stockPill = document.getElementById('detail-stock-pill');
+  const qtyEl = document.getElementById('detail-qty');
+  const addBtn = document.getElementById('detail-add-cart');
+
+  function formatINR(numStr) {
+    const num = Number(numStr);
+    return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  }
+
+  selectEl.addEventListener('change', () => {
+    const v = variants.find((item) => String(item.id) === selectEl.value);
+    if (!v) return;
+
+    priceEl.textContent = formatINR(v.price);
+    addBtn.dataset.variantId = v.id;
+
+    stockPill.classList.remove('stock-in', 'stock-low', 'stock-out');
+    if (!v.is_in_stock) {
+      stockPill.classList.add('stock-out');
+      stockPill.textContent = 'Out of Stock';
+      qtyEl.disabled = true;
+      qtyEl.value = 1;
+      addBtn.disabled = true;
+      addBtn.setAttribute('aria-disabled', 'true');
+      addBtn.textContent = 'Out of Stock';
+    } else {
+      qtyEl.disabled = false;
+      qtyEl.max = v.stock;
+      if (Number(qtyEl.value) > v.stock) qtyEl.value = v.stock;
+      addBtn.disabled = false;
+      addBtn.removeAttribute('aria-disabled');
+      addBtn.textContent = 'Add to Cart';
+      if (v.is_low_stock) {
+        stockPill.classList.add('stock-low');
+        stockPill.textContent = `Only ${v.stock} left`;
+      } else {
+        stockPill.classList.add('stock-in');
+        stockPill.textContent = `In Stock (${v.stock} available)`;
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

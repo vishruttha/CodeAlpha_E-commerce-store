@@ -42,6 +42,14 @@ class Product(models.Model):
     def total_stock(self):
         return sum(v.stock for v in self.variants.filter(is_active=True))
 
+    def get_default_variant(self):
+        """Return first active in-stock variant, or first active variant if all out of stock."""
+        active = list(self.variants.filter(is_active=True).order_by('id'))
+        for v in active:
+            if v.stock > 0:
+                return v
+        return active[0] if active else None
+
 
 class ProductImage(models.Model):
     """Additional gallery images for a product."""

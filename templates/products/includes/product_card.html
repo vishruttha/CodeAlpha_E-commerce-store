@@ -1,0 +1,49 @@
+{% load currency_tags %}
+{% with variant=product.get_default_variant %}
+<article class="product-card" data-product-id="{{ product.id }}">
+  <a href="{% url 'products:detail' product.slug %}" class="product-card-media" aria-label="{{ product.name }}">
+    {% if product.image %}
+      <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+    {% endif %}
+  </a>
+
+  <div class="product-card-body">
+    <span class="product-card-category">{{ product.category.name }}</span>
+    <h3 class="product-card-title">
+      <a href="{% url 'products:detail' product.slug %}">{{ product.name }}</a>
+    </h3>
+    <p class="product-card-desc">{{ product.short_description }}</p>
+
+    <div class="product-card-meta">
+      <span class="product-card-price">
+        {% if variant %}{{ variant.price|inr }}{% else %}{{ product.base_price|inr }}{% endif %}
+      </span>
+      {% if not variant or not variant.is_in_stock %}
+        <span class="stock-pill stock-out">Out of Stock</span>
+      {% elif variant.is_low_stock %}
+        <span class="stock-pill stock-low">Only {{ variant.stock }} left</span>
+      {% else %}
+        <span class="stock-pill stock-in">In Stock</span>
+      {% endif %}
+    </div>
+
+    <div class="product-card-actions">
+      {% if variant and variant.is_in_stock %}
+        <button
+          type="button"
+          class="btn btn-primary btn-add-cart"
+          data-add-to-cart
+          data-variant-id="{{ variant.id }}"
+          data-product-name="{{ product.name }}"
+        >
+          Add to Cart
+        </button>
+      {% else %}
+        <button type="button" class="btn btn-secondary btn-add-cart" disabled aria-disabled="true">
+          Out of Stock
+        </button>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endwith %}

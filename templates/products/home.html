@@ -1,9 +1,41 @@
 {% extends 'base.html' %}
-{% block title %}FITA — Kinetic Fitness Gear{% endblock %}
+{% block title %}FITA — Engineered Fitness Gear &amp; Supplements{% endblock %}
 {% block content %}
-<section class="hero-placeholder">
-  <p class="eyebrow">Phase 1 · Database &amp; Accounts</p>
-  <h1>FITA Storefront</h1>
-  <p>Database schema and account authentication are active. Product catalog, cart, checkout, and kinetic canvas design follow in the next phases.</p>
+<section class="hero-section">
+  <div class="hero-copy">
+    <p class="eyebrow">Kinetic Dark Minimalism · Performance Gear</p>
+    <h1>Train harder. Move without friction.</h1>
+    <p class="hero-sub">Precision-built dumbbells, Olympic racks, whey isolates, and technical training apparel engineered for Indian athletes.</p>
+    <div class="hero-cta">
+      <a href="{% url 'products:list' %}" class="btn btn-primary">Explore All Gear</a>
+      <a href="{% url 'products:list' %}?category=protein-powder-and-supplements" class="btn btn-secondary">Shop Supplements</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block" aria-labelledby="categories-heading">
+  <div class="section-head">
+    <h2 id="categories-heading">Shop by Category</h2>
+    <a href="{% url 'products:list' %}" class="text-link">View all &rarr;</a>
+  </div>
+  <div class="category-chips">
+    {% for cat in categories %}
+      <a href="{% url 'products:list' %}?category={{ cat.slug }}" class="category-chip">
+        <span>{{ cat.name }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section-block" aria-labelledby="featured-heading">
+  <div class="section-head">
+    <h2 id="featured-heading">Featured Equipment &amp; Nutrition</h2>
+    <a href="{% url 'products:list' %}" class="text-link">Browse catalog &rarr;</a>
+  </div>
+  <div class="product-grid">
+    {% for product in featured_products %}
+      {% include 'products/includes/product_card.html' with product=product %}
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}
