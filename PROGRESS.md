@@ -1,40 +1,21 @@
 # FITA — Build Progress
 
 ## Finished
-- **Phase 1: Database & Accounts** (Django 5.2.20 LTS)
-  - Core models (`Profile`, `Address`, `Category`, `Product`, `ProductImage`, `ProductVariant`, `Cart`, `CartItem`, `Order`, `OrderItem`), `.env` secrets, Django Admin, custom 404/500 pages, account auth & address/profile views.
-  - 8 tests passing in `accounts/tests.py`.
-- **Phase 2: Products**
-  - Indian Rupee (`₹1,29,999`) formatter, local studio image generator, `seed_products` (10 categories, 33 products), home/catalog/detail pages.
-  - 4 tests passing in `products/tests.py`.
-- **Phase 3: Cart**
-  - Persistent user & guest session carts, JSON APIs, guest-to-user merge on login, stock/price-change validation, slide-over cart drawer UI.
-  - 4 tests passing in `cart/tests.py`.
-- **Phase 4: Orders**
-  - Login-required checkout, 6-digit Indian PIN & 10-digit phone validation, COD & Demo Online Payment (Simulate Success / Simulate Failure), server-side recalculation, atomic conditional stock decrement, idempotency protection, and confirmation page.
-  - 6 tests passing in `orders/tests.py`.
-- **Phase 5: Design & Animation**
-  - Kinetic dark minimalism CSS (`static/css/main.css`), responsive 4/3/2/1-column product grid with `object-fit: contain` & 2-line title clamping, `<canvas>` `requestAnimationFrame` living background (`static/js/kinetic-bg.js`) with cursor lighting, parallax, hidden-tab pause, mobile reduction, and `prefers-reduced-motion` support.
-  - Complete `README.md` with setup, seed, run commands, and verification checklist.
-  - Full suite: **22 tests passing** (`python manage.py test`) and `python manage.py check` clean.
+- **Update Phase 1: Data & Rules (Backend)** — Gender separation, neutral product names/purposes, verified reviews & photo upload validation/EXIF stripping/cleanup, updated header links.
+- **Update Phase 2: Real Product Photos**
+  - Removed all generated cartoon/doodle images (`image_generator.py` deleted).
+  - Downloaded, size/width/hash-verified, and visually inspected real Wikimedia Commons photos for 7 products (`whey-protein-isolate-90`, `plant-pea-rice-protein-1-kg`, `tritan-mixer-bottle-with-storage-pod-600ml`, `large-gym-hydration-jug-22l`, `mens-tempo-running-shoes`, `cast-iron-kettlebell-16-kg`, `heavy-pull-up-mobility-band-set`).
+  - Documented remaining slots (due to Wikimedia 429 rate limits/search gaps) in `IMAGE_CREDITS.md` and updated `seed_products.py` to read from `media/products/<slug>/`.
+  - Added neutral grey product-name placeholders for products without images yet (`product_card.html`, `product_detail.html`, `cart_detail.html`, `main.css`).
+  - Full test suite passing.
 
 ## Pending
-- Manual visual & browser verification by user (see checklist in `README.md`).
+- **Update Phase 3: Interface Fixes** — Hero copy, Sign Up black text, remove "Secure checkout", Account page alignment, review photo JS preview & lightbox.
 
-## Files Changed / Created (Phase 5)
-- `static/js/kinetic-bg.js`, `static/css/main.css`, `templates/base.html`
-- `PROGRESS.md`, `README.md`
+## Files Changed (Update Phase 2)
+- `products/management/commands/seed_products.py`, `products/tests.py`, `IMAGE_CREDITS.md`
+- `templates/products/includes/product_card.html`, `templates/products/product_detail.html`, `templates/cart/cart_detail.html`, `static/css/main.css`
+- Deleted `products/image_generator.py` and all generated cartoon PNGs.
 
 ## Known Bugs
-- None.
-
-## How to Run
-```powershell
-python manage.py migrate
-python manage.py seed_products
-python manage.py runserver
-```
-Run tests:
-```powershell
-python manage.py test
-```
+- Wikimedia Commons API returned `429 Too Many Requests` / empty matches for 29 products & gallery slots; fallback download table added in `IMAGE_CREDITS.md`.

@@ -1,10 +1,25 @@
 {% extends 'base.html' %}
 {% block title %}Shop All Gear | FITA{% endblock %}
 {% block content %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="{% url 'products:home' %}">Home</a>
+  {% if gender_label %}
+    <span aria-hidden="true">/</span>
+    <a href="{% url 'products:list' %}?gender={{ gender }}">{{ gender_label }}</a>
+  {% endif %}
+  {% if active_category %}
+    <span aria-hidden="true">/</span>
+    <span>{{ active_category.name }}</span>
+  {% endif %}
+</nav>
+
 <section class="catalog-header">
   <div>
-    <p class="eyebrow">FITA Catalog</p>
-    <h1>{% if active_category %}{{ active_category.name }}{% else %}All Fitness Products{% endif %}</h1>
+    <h1>
+      {% if gender_label %}{{ gender_label }}{% if active_category %} — {{ active_category.name }}{% endif %}
+      {% elif active_category %}{{ active_category.name }}
+      {% else %}All Fitness Products{% endif %}
+    </h1>
     <p class="muted">{{ total_results }} product{{ total_results|pluralize }} available</p>
   </div>
 </section>
@@ -13,6 +28,16 @@
   <div class="filter-field filter-search">
     <label for="filter-q">Search</label>
     <input id="filter-q" type="search" name="q" value="{{ query }}" placeholder="Search whey, dumbbells, shoes...">
+  </div>
+
+  <div class="filter-field">
+    <label for="filter-gender">Section</label>
+    <select id="filter-gender" name="gender">
+      <option value="">All</option>
+      <option value="men" {% if gender == 'men' %}selected{% endif %}>Men</option>
+      <option value="women" {% if gender == 'women' %}selected{% endif %}>Women</option>
+      <option value="none" {% if gender == 'none' %}selected{% endif %}>Accessories &amp; Equipment</option>
+    </select>
   </div>
 
   <div class="filter-field">
@@ -64,11 +89,11 @@
   {% if page_obj.has_other_pages %}
     <nav class="pagination" aria-label="Catalog pagination">
       {% if page_obj.has_previous %}
-        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&category={{ active_category.slug|default:'' }}&min_price={{ min_price }}&max_price={{ max_price }}&sort={{ sort }}">&larr; Previous</a>
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&gender={{ gender }}&category={{ active_category.slug|default:'' }}&min_price={{ min_price }}&max_price={{ max_price }}&sort={{ sort }}">&larr; Previous</a>
       {% endif %}
       <span class="muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
       {% if page_obj.has_next %}
-        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ query }}&category={{ active_category.slug|default:'' }}&min_price={{ min_price }}&max_price={{ max_price }}&sort={{ sort }}">Next &rarr;</a>
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ query }}&gender={{ gender }}&category={{ active_category.slug|default:'' }}&min_price={{ min_price }}&max_price={{ max_price }}&sort={{ sort }}">Next &rarr;</a>
       {% endif %}
     </nav>
   {% endif %}

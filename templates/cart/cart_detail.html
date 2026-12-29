@@ -21,7 +21,9 @@
         <article class="cart-item-row panel {% if item.issue %}has-issue{% endif %}" data-cart-item-id="{{ item.id }}">
           <div class="cart-item-thumb">
             {% if item.image_url %}
-              <img src="{{ item.image_url }}" alt="{{ item.product_name }}">
+              <img src="{{ item.image_url }}" alt="{{ item.product_name }}" width="72" height="60" loading="lazy">
+            {% else %}
+              <div class="image-placeholder image-placeholder-sm">{{ item.product_name }}</div>
             {% endif %}
           </div>
           <div class="cart-item-info">

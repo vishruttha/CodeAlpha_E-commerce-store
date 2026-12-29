@@ -3,12 +3,14 @@
 {% block content %}
 <section class="hero-section">
   <div class="hero-copy">
-    <p class="eyebrow">Kinetic Dark Minimalism · Performance Gear</p>
+    <p class="eyebrow">STRENGTH · NUTRITION · APPAREL</p>
     <h1>Train harder. Move without friction.</h1>
-    <p class="hero-sub">Precision-built dumbbells, Olympic racks, whey isolates, and technical training apparel engineered for Indian athletes.</p>
+    <p class="hero-sub">From heavy-duty dumbbells and gym wear to daily protein—everything you need to level up every
+      session.</p>
     <div class="hero-cta">
       <a href="{% url 'products:list' %}" class="btn btn-primary">Explore All Gear</a>
-      <a href="{% url 'products:list' %}?category=protein-powder-and-supplements" class="btn btn-secondary">Shop Supplements</a>
+      <a href="{% url 'products:list' %}?category=protein-powder-and-supplements" class="btn btn-secondary">Shop
+        Supplements</a>
     </div>
   </div>
 </section>
@@ -20,9 +22,9 @@
   </div>
   <div class="category-chips">
     {% for cat in categories %}
-      <a href="{% url 'products:list' %}?category={{ cat.slug }}" class="category-chip">
-        <span>{{ cat.name }}</span>
-      </a>
+    <a href="{% url 'products:list' %}?category={{ cat.slug }}" class="category-chip">
+      <span>{{ cat.name }}</span>
+    </a>
     {% endfor %}
   </div>
 </section>
@@ -34,7 +36,7 @@
   </div>
   <div class="product-grid">
     {% for product in featured_products %}
-      {% include 'products/includes/product_card.html' with product=product %}
+    {% include 'products/includes/product_card.html' with product=product %}
     {% endfor %}
   </div>
 </section>

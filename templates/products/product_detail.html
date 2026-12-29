@@ -5,7 +5,9 @@
 <nav class="breadcrumbs" aria-label="Breadcrumb">
   <a href="{% url 'products:home' %}">Home</a>
   <span aria-hidden="true">/</span>
-  <a href="{% url 'products:list' %}?category={{ product.category.slug }}">{{ product.category.name }}</a>
+  <a href="{% url 'products:list' %}?gender={{ product.gender }}">{{ gender_label }}</a>
+  <span aria-hidden="true">/</span>
+  <a href="{% url 'products:list' %}?gender={{ product.gender }}&category={{ product.category.slug }}">{{ product.category.name }}</a>
   <span aria-hidden="true">/</span>
   <span>{{ product.name }}</span>
 </nav>
@@ -14,27 +16,40 @@
   <div class="product-gallery">
     <div class="gallery-main">
       {% if product.image %}
-        <img id="main-product-image" src="{{ product.image.url }}" alt="{{ product.name }}">
+        <img id="main-product-image" src="{{ product.image.url }}" alt="{{ product.name }}" width="800" height="600" loading="lazy">
+      {% else %}
+        <div class="image-placeholder">{{ product.name }}</div>
       {% endif %}
     </div>
-    <div class="gallery-thumbs" role="list">
-      {% if product.image %}
-        <button type="button" class="thumb-btn is-active" data-thumb-src="{{ product.image.url }}" aria-label="View primary image">
-          <img src="{{ product.image.url }}" alt="{{ product.name }}">
-        </button>
-      {% endif %}
-      {% for img in product.gallery.all %}
-        <button type="button" class="thumb-btn" data-thumb-src="{{ img.image.url }}" aria-label="{{ img.alt_text|default:product.name }}">
-          <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}">
-        </button>
-      {% endfor %}
-    </div>
+    {% if product.image or product.gallery.all %}
+      <div class="gallery-thumbs" role="list">
+        {% if product.image %}
+          <button type="button" class="thumb-btn is-active" data-thumb-src="{{ product.image.url }}" aria-label="View primary image">
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" width="160" height="120" loading="lazy">
+          </button>
+        {% endif %}
+        {% for img in product.gallery.all %}
+          <button type="button" class="thumb-btn" data-thumb-src="{{ img.image.url }}" aria-label="{{ img.alt_text|default:product.name }}">
+            <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}" width="160" height="120" loading="lazy">
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
   </div>
 
   <div class="product-info">
     <span class="product-card-category">{{ product.category.name }}</span>
     <h1>{{ product.name }}</h1>
     <p class="product-detail-short">{{ product.short_description }}</p>
+
+    <div class="detail-rating-summary">
+      {% if rating_summary.review_count %}
+        <span class="rating-stars">★ {{ rating_summary.avg_rating|floatformat:1 }}</span>
+        <span class="muted">{{ rating_summary.review_count }} verified review{{ rating_summary.review_count|pluralize }}</span>
+      {% else %}
+        <span class="muted">No reviews yet</span>
+      {% endif %}
+    </div>
 
     <div class="detail-price-row">
       <span id="detail-price" class="detail-price">
@@ -123,6 +138,123 @@
     </div>
   </section>
 {% endif %}
+
+<section id="reviews" class="section-block reviews-section" aria-labelledby="reviews-heading">
+  <div class="section-head">
+    <h2 id="reviews-heading">Customer Reviews ({{ rating_summary.review_count }})</h2>
+    {% if rating_summary.review_count %}
+      <span class="rating-stars">★ {{ rating_summary.avg_rating|floatformat:1 }} / 5</span>
+    {% endif %}
+  </div>
+
+  {% if customer_photos %}
+    <div class="customer-photos-strip">
+      <h3>Photos from customers</h3>
+      <div class="customer-photos-row">
+        {% for cp in customer_photos %}
+          <button
+            type="button"
+            class="review-thumb-btn"
+            data-lightbox-src="{{ cp.image.url }}"
+            data-lightbox-alt="Customer photo {{ forloop.counter }} of {{ customer_photos|length }} for {{ product.name }}"
+          >
+            <img src="{{ cp.image.url }}" alt="Customer photo {{ forloop.counter }} of {{ customer_photos|length }} for {{ product.name }}" width="96" height="96" loading="lazy">
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if can_review %}
+    <div class="panel review-form-panel">
+      <h3>{% if user_review %}Edit Your Review{% else %}Write a Verified Review{% endif %}</h3>
+      <form method="post" action="{% url 'products:review_submit' product.slug %}" enctype="multipart/form-data" class="stacked-form" id="review-form">
+        {% csrf_token %}
+        {% if review_form.non_field_errors %}
+          <div class="form-errors" role="alert">{{ review_form.non_field_errors }}</div>
+        {% endif %}
+        <div class="form-group">
+          <label for="{{ review_form.rating.id_for_label }}">{{ review_form.rating.label }}</label>
+          {{ review_form.rating }}
+          {% for e in review_form.rating.errors %}<p class="field-error" role="alert">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label for="{{ review_form.title.id_for_label }}">{{ review_form.title.label }}</label>
+          {{ review_form.title }}
+          {% for e in review_form.title.errors %}<p class="field-error" role="alert">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label for="{{ review_form.body.id_for_label }}">{{ review_form.body.label }}</label>
+          {{ review_form.body }}
+          {% for e in review_form.body.errors %}<p class="field-error" role="alert">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label for="id_review_photos">Add photos (optional, up to 3)</label>
+          <span class="muted">JPG, PNG or WebP · Max 5 MB each</span>
+          <input id="id_review_photos" type="file" name="photos" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
+          {% for pe in photo_errors %}<p class="field-error" role="alert">{{ pe }}</p>{% endfor %}
+        </div>
+        <div id="review-photo-previews" class="review-photo-previews"></div>
+        <button type="submit" id="review-submit-btn" class="btn btn-primary">
+          {% if user_review %}Update Review{% else %}Submit Review{% endif %}
+        </button>
+      </form>
+
+      {% if user_review and user_review.images.exists %}
+        <div class="existing-review-photos">
+          <p class="muted">Your uploaded photos:</p>
+          <div class="review-photos-row">
+            {% for img in user_review.images.all %}
+              <div class="existing-photo-item">
+                <img src="{{ img.image.url }}" alt="Your uploaded photo for {{ product.name }}" width="80" height="80" loading="lazy">
+                <form method="post" action="{% url 'products:review_photo_delete' img.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted panel">Only customers who bought this product can review it.</p>
+  {% endif %}
+
+  {% if reviews %}
+    <ul class="reviews-list">
+      {% for rev in reviews %}
+        <li class="panel review-card">
+          <div class="review-card-head">
+            <div>
+              <strong>{{ rev.title }}</strong>
+              <span class="badge badge-verified">Verified purchase</span>
+            </div>
+            <span class="rating-stars">★ {{ rev.rating }} / 5</span>
+          </div>
+          <p class="muted">By {{ rev.user.first_name|default:rev.user.username }} · {{ rev.created_at|date:"d M Y" }}</p>
+          <p>{{ rev.body|linebreaksbr }}</p>
+          {% if rev.images.all %}
+            <div class="review-photos-row">
+              {% for img in rev.images.all %}
+                <button
+                  type="button"
+                  class="review-thumb-btn"
+                  data-lightbox-src="{{ img.image.url }}"
+                  data-lightbox-alt="Customer photo {{ forloop.counter }} of {{ rev.images.all|length }} for {{ product.name }}"
+                >
+                  <img src="{{ img.image.url }}" alt="Customer photo {{ forloop.counter }} of {{ rev.images.all|length }} for {{ product.name }}" width="96" height="96" loading="lazy">
+                </button>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No customer reviews yet.</p>
+  {% endif %}
+</section>
 
 <script id="variants-data" type="application/json">{{ variants_json|safe }}</script>
 <script>
