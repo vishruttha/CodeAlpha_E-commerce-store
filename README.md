@@ -1,4 +1,4 @@
-# FITA — Kinetic Fitness E-Commerce
+# FITA — Fitness E-Commerce
 
 Full-stack Django 5.2 LTS e-commerce storefront for fitness equipment, supplements, and apparel, built with HTML5, CSS3, and vanilla JavaScript.
 
